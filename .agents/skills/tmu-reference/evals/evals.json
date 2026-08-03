@@ -1,0 +1,40 @@
+{
+  "skill_name": "tmu-reference",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "tmuで今のpane配置をcodingという名前で保存して、あとで戻すにはどうすればいい？pane数が変わっていても適用できますか？",
+      "expected_output": "Explains the exact layout add/apply commands and the compatible pane-count requirement.",
+      "files": [],
+      "expectations": [
+        "tmu layout add codingを案内する",
+        "tmu layout apply codingを案内する",
+        "適用時には互換性のあるpane数が必要だと説明する"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "tmu stackの領域構成とstack countの変え方を教えて。30個で実行すると端末が小さいと言われる理由と、focusへの移動方法も知りたい。",
+      "expected_output": "Documents the tmu stack regions, persistent count command, 59-row constraint for 30 panes, and stack focus command.",
+      "files": [],
+      "expectations": [
+        "main、lower 3 sub、focus、right stackの構成を説明する",
+        "tmu stack count Nを案内する",
+        "30 paneには59行必要だと説明する",
+        "stack pane内でtmu stack focusを実行すると説明する"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "tmu sessionとtmu windowのキー操作、設定ファイルの場所、開発時に実行するテストをまとめてください。",
+      "expected_output": "Provides the TUI key map, platform-aware config path, and repository verification commands.",
+      "files": [],
+      "expectations": [
+        "session/window共通の移動・切替・作成・削除キーを説明する",
+        "windowのrenameキーrを説明する",
+        "UserConfigDir/tmu/config.jsonを案内する",
+        "race test、vet、buildコマンドを示す"
+      ]
+    }
+  ]
+}

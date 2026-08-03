@@ -17,7 +17,7 @@ tmux pane for running commands.
 `tmu` is a Go 1.26 tmux utility wrapper. It communicates with tmux exclusively
 through control mode (`tmux -C`) and provides:
 
-- named pane layout storage and application;
+- declarative pane layout construction;
 - a structured stack workspace;
 - a Bubble Tea session manager;
 - a Bubble Tea window manager.
@@ -31,17 +31,23 @@ does not rely on target-less tmux commands for context-sensitive operations.
 ### Layout commands
 
 ```console
-tmu layout add NAME
 tmu layout apply NAME
 tmu layout reset
 ```
 
-`layout add` reads the current window's `#{window_layout}` and saves it under a
-validated name. Names are 1-64 characters and may contain letters, numbers,
-dots, underscores, and hyphens.
+Define layouts as versioned `split` and `pane` trees in
+`<UserConfigDir>/tmu/config.json`. Split children use integer sibling weights;
+horizontal means left-to-right and vertical means top-to-bottom. `layout apply`
+validates the complete tree and current window dimensions before closing panes,
+then keeps the invoking pane as the first depth-first leaf and creates the rest.
 
-`layout apply` passes the stored layout to `select-layout`. The current window
-must have a compatible pane count; tmu returns tmux's error when it does not.
+Raw tmux layout strings and `layout add` are not supported. Read
+`docs/layouts.md` for the complete schema, limits, example, weight allocation,
+destructive behavior, and migration instructions.
+
+The first normal command initializes a missing config from
+`config.example.json`, including the `ide`, `legacy`, `ai`, and `grid` layouts
+ported from the legacy `tml` script.
 
 `layout reset` closes every pane in the invoking pane's window except the
 invoking pane.
@@ -121,8 +127,10 @@ tmu uses Go's user configuration directory and stores its data at:
 ```
 
 On the primary Unix-like target this is normally `~/.config/tmu/config.json`.
-The JSON document contains named layouts and `stack_count`. Missing files use an
-empty layout map and stack count 30. Writes use a mode-0600 temporary file and an
+The JSON document has `version: 1`, structured named layouts, and `stack_count`.
+Missing files are initialized with the four built-in layouts and stack count 30.
+Existing files without version 1, raw layout strings, unknown fields, and invalid
+node combinations are rejected. Writes use a mode-0600 temporary file and an
 atomic rename.
 
 Implementation: `internal/config/store.go`.
@@ -154,7 +162,8 @@ default tmux server.
 - `internal/tmux/client.go`: subprocess execution and control protocol framing.
 - `internal/tmux/resources.go`: typed session and window operations.
 - `internal/config/store.go`: configuration persistence.
-- `internal/layout/service.go`: named layout operations.
+- `internal/layout/plan.go`: weight allocation and geometry validation.
+- `internal/layout/service.go`: declarative layout application and reset.
 - `internal/stack/service.go`: stack geometry, metadata, and focus swapping.
 - `internal/tui/`: Bubble Tea model and tmux adapters.
 

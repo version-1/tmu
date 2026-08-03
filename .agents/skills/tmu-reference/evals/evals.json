@@ -3,13 +3,15 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "tmuで今のpane配置をcodingという名前で保存して、あとで戻すにはどうすればいい？pane数が変わっていても適用できますか？",
-      "expected_output": "Explains the exact layout add/apply commands and the compatible pane-count requirement.",
+      "prompt": "tmuでcodingレイアウトを設定したいです。左右7:3で、左をさらに上下7:3にするconfig.jsonの書き方と適用方法を教えてください。",
+      "expected_output": "Explains the declarative split/pane tree with nested weights and the exact apply command.",
       "files": [],
       "expectations": [
-        "tmu layout add codingを案内する",
+        "version 1のsplit/pane treeを示す",
+        "horizontalとverticalの意味を説明する",
+        "兄弟間のweight 7:3を示す",
         "tmu layout apply codingを案内する",
-        "適用時には互換性のあるpane数が必要だと説明する"
+        "applyが既存paneを検証後に作り直すと説明する"
       ]
     },
     {

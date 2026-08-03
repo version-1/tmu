@@ -25,6 +25,7 @@ through control mode (`tmux -C`) and provides:
 Commands must run inside tmux because tmu uses `$TMUX_PANE` to target the pane
 that invoked it. The control client has its own implicit current target, so tmu
 does not rely on target-less tmux commands for context-sensitive operations.
+`tmu version` is the exception and can run outside tmux.
 
 ## Command reference
 
@@ -118,6 +119,15 @@ pane.
 TUI implementation: `internal/tui/model.go` and `internal/tui/backends.go`.
 tmux resource operations: `internal/tmux/resources.go`.
 
+### Version command
+
+```console
+tmu version
+```
+
+Local builds report `dev`. GitHub Release builds report the SemVer tag embedded
+by GoReleaser. Implementation: `internal/version/version.go`.
+
 ## Configuration
 
 tmu uses Go's user configuration directory and stores its data at:
@@ -146,10 +156,13 @@ go install github.com/kyoh86/tmu/cmd/tmu@latest
 For repository development, run:
 
 ```console
-go test -race ./...
-go vet ./...
-go build ./cmd/tmu
+make check
+make build
 ```
+
+`make release-snapshot` validates all Linux/macOS amd64/arm64 release artifacts
+without publishing. Pushing a valid `v`-prefixed SemVer tag runs the release
+workflow; prerelease tags are published as GitHub pre-releases.
 
 Use an isolated tmux socket for destructive integration tests. Do not run stack,
 reset, window deletion, or session deletion tests against the developer's

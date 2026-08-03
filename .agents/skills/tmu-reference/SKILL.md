@@ -1,7 +1,6 @@
 ---
 name: tmu-reference
 description: Reference for using, explaining, troubleshooting, or developing the tmu tmux wrapper in this repository. Use this skill whenever a user asks about `tmu` commands, layout storage, stack workspace behavior, session/window TUI keys, tmux control mode integration, project structure, configuration, installation, testing, or implementation details.
-compatibility: tmu requires Go 1.26, tmux 3.5 or later, and an invoking tmux pane.
 ---
 
 # tmu Reference
@@ -9,6 +8,9 @@ compatibility: tmu requires Go 1.26, tmux 3.5 or later, and an invoking tmux pan
 Use this skill as the entry point for questions and changes concerning `tmu`.
 Treat the repository as the source of truth: verify behavior in the referenced
 files before answering when the current implementation may have changed.
+
+Requirements are Go 1.26 for development, tmux 3.5 or later, and an invoking
+tmux pane for running commands.
 
 ## Project overview
 

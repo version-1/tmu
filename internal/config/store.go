@@ -44,6 +44,34 @@ type LayoutNode struct {
 	Direction Direction    `json:"direction,omitempty"`
 	Weight    *int         `json:"weight,omitempty"`
 	Children  []LayoutNode `json:"children,omitempty"`
+	fields    nodeFields
+}
+
+type nodeFields struct {
+	name      bool
+	direction bool
+	weight    bool
+	children  bool
+}
+
+func (n *LayoutNode) UnmarshalJSON(data []byte) error {
+	type layoutNode LayoutNode
+	var decoded layoutNode
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&decoded); err != nil {
+		return err
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	*n = LayoutNode(decoded)
+	_, n.fields.name = fields["name"]
+	_, n.fields.direction = fields["direction"]
+	_, n.fields.weight = fields["weight"]
+	_, n.fields.children = fields["children"]
+	return nil
 }
 
 func (n LayoutNode) EffectiveWeight() int {
@@ -112,10 +140,17 @@ func (s *Store) Initialize() error {
 }
 
 func decodeConfig(data []byte) (Config, error) {
-	configuration := Config{
-		Layouts:    make(map[string]LayoutNode),
-		StackCount: DefaultStackCount,
+	var document map[string]json.RawMessage
+	if err := json.Unmarshal(data, &document); err != nil {
+		return Config{}, fmt.Errorf("decode config: %w", err)
 	}
+	for _, field := range []string{"version", "layouts", "stack_count"} {
+		value, exists := document[field]
+		if !exists || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return Config{}, fmt.Errorf("decode config: %s is required and must not be null", field)
+		}
+	}
+	var configuration Config
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&configuration); err != nil {
@@ -154,7 +189,7 @@ func Validate(configuration Config) error {
 		if !validName.MatchString(name) {
 			return fmt.Errorf("layout name %q must be 1-64 letters, numbers, dots, underscores, or hyphens", name)
 		}
-		if root.Weight != nil {
+		if root.Weight != nil || root.fields.weight {
 			return fmt.Errorf("layout %q root must not declare weight", name)
 		}
 		state := validationState{paneNames: make(map[string]struct{})}
@@ -174,6 +209,9 @@ func validateNode(node LayoutNode, path string, depth int, state *validationStat
 	if depth > MaximumLayoutDepth {
 		return fmt.Errorf("%s exceeds maximum layout depth %d", path, MaximumLayoutDepth)
 	}
+	if node.fields.weight && node.Weight == nil {
+		return fmt.Errorf("%s.weight must not be null", path)
+	}
 	if node.Weight != nil && (*node.Weight < 1 || *node.Weight > MaximumWeight) {
 		return fmt.Errorf("%s.weight must be between 1 and %d when specified", path, MaximumWeight)
 	}
@@ -191,7 +229,7 @@ func validatePane(node LayoutNode, path string, state *validationState) error {
 	if !validName.MatchString(node.Name) {
 		return fmt.Errorf("%s.name must be 1-64 letters, numbers, dots, underscores, or hyphens", path)
 	}
-	if node.Direction != "" || len(node.Children) != 0 {
+	if node.Direction != "" || node.fields.direction || len(node.Children) != 0 || node.fields.children {
 		return fmt.Errorf("%s pane must not declare direction or children", path)
 	}
 	if _, exists := state.paneNames[node.Name]; exists {
@@ -206,7 +244,7 @@ func validatePane(node LayoutNode, path string, state *validationState) error {
 }
 
 func validateSplit(node LayoutNode, path string, depth int, state *validationState) error {
-	if node.Name != "" {
+	if node.Name != "" || node.fields.name {
 		return fmt.Errorf("%s split must not declare name", path)
 	}
 	if node.Direction != DirectionHorizontal && node.Direction != DirectionVertical {

@@ -82,7 +82,27 @@ func TestStoreRejectsInvalidDocuments(t *testing.T) {
 		{
 			name:    "unsupported version",
 			content: `{"layouts":{},"stack_count":30}`,
-			want:    "config version must be 1",
+			want:    "version is required",
+		},
+		{
+			name:    "missing layouts",
+			content: `{"version":1,"stack_count":30}`,
+			want:    "layouts is required",
+		},
+		{
+			name:    "missing stack count",
+			content: `{"version":1,"layouts":{}}`,
+			want:    "stack_count is required",
+		},
+		{
+			name:    "pane children null",
+			content: `{"version":1,"layouts":{"work":{"type":"pane","name":"main","children":null}},"stack_count":30}`,
+			want:    "pane must not declare direction or children",
+		},
+		{
+			name:    "split name null",
+			content: `{"version":1,"layouts":{"work":{"type":"split","name":null,"direction":"horizontal","children":[{"type":"pane","name":"one"},{"type":"pane","name":"two"}]}},"stack_count":30}`,
+			want:    "split must not declare name",
 		},
 		{
 			name:    "zero weight",

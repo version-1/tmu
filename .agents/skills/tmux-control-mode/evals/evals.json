@@ -1,0 +1,39 @@
+{
+  "skill_name": "tmux-control-mode",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Goでtmux -Cを使うラッパーを書いています。display-messageが起動元ではないpaneを返すことがあります。現在paneのlayoutを安全に保存する設計をレビューしてください。",
+      "expected_output": "Explains that a control client has independent context and recommends propagating TMUX_PANE as an explicit target while parsing framed control responses.",
+      "files": [],
+      "expectations": [
+        "control clientのcurrent contextが起動元と異なることを説明する",
+        "TMUX_PANEを明示的な-t targetとして伝播する",
+        "%begin/%end/%errorのframeと通知を分離する"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "tmuxの右側に30個のpaneを縦積みし、選択したpaneをfocus領域へ移すCLIを設計してください。既存paneを壊す前の検証も必要です。",
+      "expected_output": "Validates minimum height before reset, creates large regions first, records pane roles with user options, and uses swap-pane for focus movement.",
+      "files": [],
+      "expectations": [
+        "30 paneには最低59行が必要だと計算する",
+        "既存paneを閉じる前に高さを検証する",
+        "user optionでroleを記録しswap-paneでfocusを入れ替える"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Bubble Teaでtmux session/window管理TUIを実装します。切り替え、作成、削除、renameの安全なテスト方針を提案してください。",
+      "expected_output": "Separates TUI state from a tmux executor, confirms deletion, targets the invoking client/session explicitly, exits after switching, and uses recording fakes for tests.",
+      "files": [],
+      "expectations": [
+        "TUI stateとtmux executorを分離する",
+        "削除確認と空name検証を含める",
+        "切り替え成功後にTUIを終了する",
+        "recording fakeでlive tmuxを変更しないテストを提案する"
+      ]
+    }
+  ]
+}

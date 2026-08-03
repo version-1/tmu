@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 
 	"github.com/kyoh86/tmu/internal/config"
 	"github.com/kyoh86/tmu/internal/layout"
@@ -12,6 +11,11 @@ import (
 )
 
 const DefaultCount = 30
+
+const (
+	maximumStackCount  = 1000
+	minimumWindowWidth = 20
+)
 
 type Service struct {
 	executor tmux.Executor
@@ -33,8 +37,8 @@ func (s *Service) Count() (int, error) {
 }
 
 func (s *Service) SetCount(count int) error {
-	if count < 1 {
-		return errors.New("stack count must be at least 1")
+	if err := validateCount(count); err != nil {
+		return err
 	}
 	cfg, err := s.store.Load()
 	if err != nil {
@@ -45,19 +49,24 @@ func (s *Service) SetCount(count int) error {
 }
 
 func (s *Service) Build(ctx context.Context, count int) error {
-	if count < 1 {
-		return errors.New("stack count must be at least 1")
+	if err := validateCount(count); err != nil {
+		return err
 	}
-	heightText, err := one(s.executor.Execute(ctx, "display-message", "-p", "-t", s.target, "-F", "#{window_height}"))
+	sizeText, err := one(s.executor.Execute(ctx, "display-message", "-p", "-t", s.target, "-F", "#{window_width}x#{window_height}"))
 	if err != nil {
 		return err
 	}
-	height, err := strconv.Atoi(heightText)
-	if err != nil {
-		return fmt.Errorf("parse window height %q: %w", heightText, err)
+	var width int
+	var height int
+	if _, err := fmt.Sscanf(sizeText, "%dx%d", &width, &height); err != nil {
+		return fmt.Errorf("parse window size %q: %w", sizeText, err)
 	}
-	minimumHeight := count*2 - 1
-	if height < minimumHeight {
+	if width < minimumWindowWidth {
+		return fmt.Errorf("stack workspace needs a window width of at least %d (current: %d)", minimumWindowWidth, width)
+	}
+	maximumForHeight := (height + 1) / 2
+	if count > maximumForHeight {
+		minimumHeight := count*2 - 1
 		return fmt.Errorf("stack count %d needs a window height of at least %d (current: %d); lower it with tmu stack count <n>", count, minimumHeight, height)
 	}
 	if err := s.resetter.Reset(ctx); err != nil {
@@ -66,6 +75,9 @@ func (s *Service) Build(ctx context.Context, count int) error {
 	mainPane, err := one(s.executor.Execute(ctx, "display-message", "-p", "-t", s.target, "-F", "#{pane_id}"))
 	if err != nil {
 		return err
+	}
+	if _, err := s.executor.Execute(ctx, "set-option", "-p", "-u", "-t", mainPane, "@tmu_stack_member"); err != nil {
+		return fmt.Errorf("clear stale stack role: %w", err)
 	}
 
 	focusPane, err := s.split(ctx, mainPane, "-h", "-p", "45")
@@ -107,6 +119,16 @@ func (s *Service) Build(ctx context.Context, count int) error {
 	}
 	_, err = s.executor.Execute(ctx, "select-pane", "-t", mainPane)
 	return err
+}
+
+func validateCount(count int) error {
+	if count < 1 {
+		return errors.New("stack count must be at least 1")
+	}
+	if count > maximumStackCount {
+		return fmt.Errorf("stack count must not exceed %d", maximumStackCount)
+	}
+	return nil
 }
 
 // Focus swaps the invoking stack member into the persistent focus area.

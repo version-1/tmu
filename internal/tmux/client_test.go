@@ -23,3 +23,22 @@ func TestParseControlOutputReturnsTmuxError(t *testing.T) {
 		t.Fatalf("parseControlOutput() error = %v", err)
 	}
 }
+
+func TestParseControlOutputRejectsMalformedFrames(t *testing.T) {
+	tests := []struct {
+		name   string
+		output string
+	}{
+		{name: "missing end", output: "%begin 1 2 0\nvalue\n"},
+		{name: "unmatched end", output: "%end 1 2 0\n"},
+		{name: "nested begin", output: "%begin 1 2 0\n%begin 1 3 0\n"},
+		{name: "no response", output: "%sessions-changed\n%exit\n"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if _, err := parseControlOutput(test.output); err == nil {
+				t.Fatal("parseControlOutput() error = nil")
+			}
+		})
+	}
+}

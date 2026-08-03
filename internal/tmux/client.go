@@ -57,17 +57,28 @@ func parseControlOutput(output string) ([]string, error) {
 	var result []string
 	var block []string
 	inBlock := false
+	sawBlock := false
 	scanner := bufio.NewScanner(strings.NewReader(output))
 	for scanner.Scan() {
 		line := scanner.Text()
 		switch {
 		case strings.HasPrefix(line, "%begin "):
+			if inBlock {
+				return nil, errors.New("tmux control output contains a nested begin frame")
+			}
 			inBlock = true
 			block = nil
 		case strings.HasPrefix(line, "%end "):
+			if !inBlock {
+				return nil, errors.New("tmux control output contains an unmatched end frame")
+			}
 			result = append(result, block...)
 			inBlock = false
+			sawBlock = true
 		case strings.HasPrefix(line, "%error "):
+			if !inBlock {
+				return nil, errors.New("tmux control output contains an unmatched error frame")
+			}
 			message := strings.Join(block, "\n")
 			if message == "" {
 				message = "tmux rejected the control-mode command"
@@ -79,6 +90,12 @@ func parseControlOutput(output string) ([]string, error) {
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("read tmux control output: %w", err)
+	}
+	if inBlock {
+		return nil, errors.New("tmux control output ended before the response frame closed")
+	}
+	if !sawBlock {
+		return nil, errors.New("tmux control output did not contain a response frame")
 	}
 	return result, nil
 }

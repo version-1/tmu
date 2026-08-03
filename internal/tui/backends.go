@@ -16,7 +16,7 @@ func (b SessionBackend) Load(ctx context.Context) ([]Item, error) {
 	}
 	items := make([]Item, 0, len(sessions))
 	for _, session := range sessions {
-		items = append(items, Item{ID: session.ID, Label: session.Name, Detail: fmt.Sprintf("attached=%t", session.Attached), Active: session.Attached, Activate: session.ID})
+		items = append(items, Item{ID: session.ID, Label: session.Name, Detail: fmt.Sprintf("attached=%t", session.Attached), Active: session.Current, Activate: session.ID})
 	}
 	return items, nil
 }

@@ -11,6 +11,7 @@ type Session struct {
 	ID       string
 	Name     string
 	Attached bool
+	Current  bool
 }
 
 type Window struct {
@@ -50,7 +51,7 @@ func (r *Repository) Sessions(ctx context.Context) ([]Session, error) {
 		if len(fields) != 3 {
 			return nil, fmt.Errorf("unexpected session record %q", line)
 		}
-		sessions = append(sessions, Session{ID: fields[0], Name: fields[1], Attached: fields[0] == currentID})
+		sessions = append(sessions, Session{ID: fields[0], Name: fields[1], Attached: fields[2] != "0", Current: fields[0] == currentID})
 	}
 	return sessions, nil
 }
@@ -61,11 +62,10 @@ func (r *Repository) CreateSession(ctx context.Context, name string) error {
 }
 
 func (r *Repository) SwitchSession(ctx context.Context, target string) error {
-	args := []string{"switch-client"}
-	if r.client != "" {
-		args = append(args, "-c", r.client)
+	if r.client == "" {
+		return fmt.Errorf("cannot switch tmux client: invoking terminal could not be resolved")
 	}
-	args = append(args, "-t", target)
+	args := []string{"switch-client", "-c", r.client, "-t", target}
 	_, err := r.executor.Execute(ctx, args...)
 	return err
 }

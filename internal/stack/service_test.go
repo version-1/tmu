@@ -50,7 +50,7 @@ func TestBuildRejectsInsufficientWidthBeforeReset(t *testing.T) {
 
 func TestBuildClearsStaleStackRoleBeforeSplitting(t *testing.T) {
 	executor := &fakeExecutor{responses: [][]string{
-		{"120x80"}, {"%9"}, {"%9"}, {"%9"}, {},
+		{"120x80"}, {"%9"}, {"%9"}, {}, {}, {"%9"},
 		{"%10"}, {"%11"}, {}, {}, {}, {"%12"}, {"%13"}, {"%14"}, {},
 	}}
 	store := config.NewStore(filepath.Join(t.TempDir(), "config.json"))
@@ -58,7 +58,7 @@ func TestBuildClearsStaleStackRoleBeforeSplitting(t *testing.T) {
 	if err := service.Build(context.Background(), 1); err != nil {
 		t.Fatalf("Build() error = %v", err)
 	}
-	got := strings.Join(executor.calls[4], " ")
+	got := strings.Join(executor.calls[3], " ")
 	want := "set-option -p -u -t %9 @tmu_stack_member"
 	if got != want {
 		t.Fatalf("stale role command = %q, want %q", got, want)

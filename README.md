@@ -1,6 +1,6 @@
 # tmu
 
-`tmu` is a tmux utility wrapper for saving pane layouts, creating a stack-style
+`tmu` is a tmux utility wrapper for building configured pane layouts, creating a stack-style
 workspace, and managing sessions and windows with a TUI. All tmux commands are
 sent through tmux control mode (`tmux -C`).
 
@@ -25,16 +25,22 @@ go test ./...
 
 ## Layouts
 
-Save the current window layout under a name, then apply it later:
+Declare named layouts in `~/.config/tmu/config.json`, then apply one with:
 
 ```console
-tmu layout add coding
 tmu layout apply coding
 ```
 
-Applying a tmux layout requires the window to have the same number of panes as
-the saved layout. Layout names may contain letters, numbers, dots, underscores,
-and hyphens.
+On the first command run, tmu creates the config with built-in `ide`, `legacy`,
+`ai`, and `grid` layouts ported from the legacy `tml` script. The distributable
+template is [config.example.json](config.example.json).
+
+Applying a layout keeps the invoking pane as the first configured pane, closes
+the other panes, and creates the declared split tree. All configuration and
+window-size checks run before existing panes are closed.
+
+See [Declarative layouts](docs/layouts.md) for the complete JSON format, a
+copyable example, weight calculation, validation rules, and migration guidance.
 
 Close every pane in the current window except the invoking pane:
 
@@ -42,8 +48,8 @@ Close every pane in the current window except the invoking pane:
 tmu layout reset
 ```
 
-Layouts are stored in `~/.config/tmu/config.json` (or the platform-specific Go
-user configuration directory).
+Configuration is stored in `~/.config/tmu/config.json` (or the platform-specific
+Go user configuration directory).
 
 ## Stack workspace
 

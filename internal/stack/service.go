@@ -10,10 +10,7 @@ import (
 	"github.com/kyoh86/tmu/internal/tmux"
 )
 
-const DefaultCount = 30
-
 const (
-	maximumStackCount  = 1000
 	minimumWindowWidth = 20
 )
 
@@ -76,9 +73,6 @@ func (s *Service) Build(ctx context.Context, count int) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.executor.Execute(ctx, "set-option", "-p", "-u", "-t", mainPane, "@tmu_stack_member"); err != nil {
-		return fmt.Errorf("clear stale stack role: %w", err)
-	}
 
 	focusPane, err := s.split(ctx, mainPane, "-h", "-p", "45")
 	if err != nil {
@@ -125,8 +119,8 @@ func validateCount(count int) error {
 	if count < 1 {
 		return errors.New("stack count must be at least 1")
 	}
-	if count > maximumStackCount {
-		return fmt.Errorf("stack count must not exceed %d", maximumStackCount)
+	if count > config.MaximumStackCount {
+		return fmt.Errorf("stack count must not exceed %d", config.MaximumStackCount)
 	}
 	return nil
 }

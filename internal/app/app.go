@@ -14,11 +14,19 @@ import (
 	"github.com/kyoh86/tmu/internal/stack"
 	"github.com/kyoh86/tmu/internal/tmux"
 	"github.com/kyoh86/tmu/internal/tui"
+	"github.com/kyoh86/tmu/internal/version"
 )
 
 func Run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	if len(args) == 0 {
 		printUsage(stdout)
+		return nil
+	}
+	if args[0] == "version" {
+		if len(args) != 1 {
+			return errors.New("usage: tmu version")
+		}
+		fmt.Fprintln(stdout, version.Value)
 		return nil
 	}
 	configPath, err := config.DefaultPath()
@@ -124,5 +132,6 @@ Usage:
   tmu stack count N         Set the number of right-hand stack panes
   tmu stack focus           Move the current stack pane into the focus area
   tmu session               Manage sessions in a TUI
-  tmu window                Manage windows in a TUI`)
+  tmu window                Manage windows in a TUI
+  tmu version               Print the tmu version`)
 }

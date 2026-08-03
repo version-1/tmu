@@ -19,8 +19,31 @@ go install github.com/kyoh86/tmu/cmd/tmu@latest
 For local development:
 
 ```console
-go build -o ./bin/tmu ./cmd/tmu
-go test ./...
+make build
+make check
+```
+
+The binary is written to `bin/tmu`. `make test`, `make vet`, and `make clean`
+are also available. A local build reports `dev` from `tmu version`.
+
+## Releases
+
+Pushing a SemVer tag creates a GitHub Release after tests and static checks pass:
+
+```console
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Stable tags such as `v1.0.0` create normal releases. Tags such as
+`v1.1.0-rc.1` create pre-releases. Each release contains `.tar.gz` archives for
+Linux and macOS on amd64 and arm64, plus `checksums.txt`.
+
+Release builds embed the tag displayed by `tmu version`. To verify the complete
+GoReleaser build locally without publishing, install GoReleaser and run:
+
+```console
+make release-snapshot
 ```
 
 ## Layouts

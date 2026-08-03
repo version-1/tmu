@@ -17,7 +17,6 @@
 ## Verification
 
 ```console
-go test -race ./...
-go vet ./...
-go build ./cmd/tmu
+make check
+make build
 ```

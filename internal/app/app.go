@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/kyoh86/tmu/internal/bgcolor"
 	"github.com/kyoh86/tmu/internal/config"
 	"github.com/kyoh86/tmu/internal/layout"
 	"github.com/kyoh86/tmu/internal/stack"
@@ -47,6 +48,8 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	layoutService := layout.NewService(client, store, targetPane)
 
 	switch args[0] {
+	case "bgcolor":
+		return runBGColor(ctx, bgcolor.NewService(client, targetPane), args[1:])
 	case "layout":
 		return runLayout(ctx, layoutService, args[1:])
 	case "stack":
@@ -61,6 +64,21 @@ func Run(ctx context.Context, args []string, stdout, stderr io.Writer) error {
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
+}
+
+type backgroundColorSetter interface {
+	Set(context.Context, string) error
+}
+
+func runBGColor(ctx context.Context, service backgroundColorSetter, args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: tmu bgcolor HEX")
+	}
+	color, err := bgcolor.Normalize(args[0])
+	if err != nil {
+		return err
+	}
+	return service.Set(ctx, color)
 }
 
 func runLayout(ctx context.Context, service *layout.Service, args []string) error {
@@ -126,6 +144,7 @@ func printUsage(output io.Writer) {
 	fmt.Fprintln(output, `tmu - tmux utility wrapper
 
 Usage:
+  tmu bgcolor HEX           Set the current window pane background color
   tmu layout apply NAME     Build a configured pane layout
   tmu layout reset          Close every pane except the current pane
   tmu stack                 Build the configured stack workspace

@@ -84,6 +84,30 @@ invoking pane as main and closes the other panes after precondition checks pass.
 
 Implementation: `internal/stack/service.go`.
 
+### Window background color
+
+```console
+tmu bgcolor a1b2c3
+tmu bgcolor '#A1B2C3'
+```
+
+`bgcolor` requires exactly six hexadecimal RGB digits, with an optional leading
+`#`, and normalizes letters to lowercase. It changes the background component
+of the invoking pane's window-scoped `window-style` and
+`window-active-style`. Existing foreground and style attributes are retained.
+The change is limited to the running tmux server; it does not persist in the tmu
+config, has no reset form, and does not change pane, session, or global options.
+
+tmux 3.5 distinguishes a window-local option from its inherited effective
+value: `show-options -w -qv` returns no line for an unset local option, while
+`show-options -w -A -v` returns the inherited value. Appending only `bg=...` to
+an unset local style masks inherited foreground and attributes, so the service
+materializes the effective style before changing its background. If the second
+option update fails, it restores both options' original local values or unsets
+them to restore inheritance; update and all rollback errors are retained.
+
+Implementation: `internal/bgcolor/service.go`.
+
 ### Session TUI
 
 ```console
@@ -175,6 +199,7 @@ default tmux server.
 - `internal/tmux/client.go`: subprocess execution and control protocol framing.
 - `internal/tmux/resources.go`: typed session and window operations.
 - `internal/config/store.go`: configuration persistence.
+- `internal/bgcolor/service.go`: window background style composition and rollback.
 - `internal/layout/plan.go`: weight allocation and geometry validation.
 - `internal/layout/service.go`: declarative layout application and reset.
 - `internal/stack/service.go`: stack geometry, metadata, and focus swapping.
@@ -189,6 +214,11 @@ live server.
 A response starts with `%begin` and ends with `%end` or `%error`. Notifications
 outside a response block are ignored. tmu rejects nested, unmatched, missing, or
 unfinished response frames instead of treating truncated output as success.
+
+Window option reads and writes for `bgcolor` use `show-options -w` and
+`set-option -w`, always with `-t $TMUX_PANE`. Do not rely on the control client's
+implicit current window: it may differ from the window containing the invoking
+pane.
 
 Session and window switches use `switch-client -c <client-tty> -t <target>`.
 Pane and window operations propagate `$TMUX_PANE` or resolve its session before

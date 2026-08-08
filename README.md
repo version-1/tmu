@@ -74,6 +74,28 @@ tmu layout reset
 Configuration is stored in `~/.config/tmu/config.json` (or the platform-specific
 Go user configuration directory).
 
+## Window background color
+
+Set the background color of both active and inactive panes in the invoking
+pane's window:
+
+```console
+tmu bgcolor a1b2c3
+tmu bgcolor '#A1B2C3'
+```
+
+The value must be exactly six hexadecimal RGB digits; a leading `#` is
+optional, and letter case is ignored. The command changes only the background
+component of the window-scoped `window-style` and `window-active-style` options.
+Existing foreground colors and style attributes are preserved, including
+attributes inherited before the command is run.
+
+This change affects the running tmux server only and is not written to the tmu
+configuration. There is no `bgcolor reset` command. If the active style update
+fails after the inactive style was changed, tmu attempts to restore both styles
+to their previous local values or inherited states. An error reports the update
+failure and every rollback failure.
+
 ## Stack workspace
 
 Create a workspace containing:
